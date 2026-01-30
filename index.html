@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Education Platform</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+    <!-- Marked for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- MathJax for formulas -->
+    <script id="MathJax-script" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --light: #f8f9fa;
+            --dark: #2d3436;
+            --gray: #636e72;
+            --success: #00b894;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --bg-gradient: linear-gradient(135deg, #f0f4ff 0%, #e0e7ff 100%);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 30px 15px;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 2.8rem;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            color: var(--gray);
+            font-size: 1.25rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .hero-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px;
+            padding: 14px 32px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(52,152,219,0.25);
+            transition: all 0.3s ease;
+        }
+
+        .hero-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(52,152,219,0.35);
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 35px;
+        }
+
+        .card-header {
+            background: var(--primary);
+            color: white;
+            padding: 18px 25px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .materials-list {
+            padding: 20px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .material-item {
+            background: #f8f9fc;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.25s;
+            cursor: pointer;
+        }
+
+        .material-item:hover {
+            background: #edf2ff;
+            transform: translateX(6px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .material-title {
+            font-weight: 600;
+            color: var(--primary);
+            flex: 1;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .btn-edit { background: var(--warning); color: white; }
+        .btn-delete { background: var(--danger); color: white; }
+
+        .btn-small:hover { opacity: 0.9; transform: scale(1.05); }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 820px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeInUp 0.4s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            padding: 20px 30px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .modal-close {
+            font-size: 2rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .modal-close:hover { transform: rotate(90deg); }
+
+        .modal-body { padding: 30px; }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--gray);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #dfe6e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(52,152,219,0.15);
+        }
+
+        textarea { min-height: 140px; resize: vertical; }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .content-preview {
+            background: #f8f9fc;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border-left: 5px solid var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            .material-item { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Business Education Platform</h1>
+            <p class="subtitle">Add and manage detailed materials in various business categories. Use Markdown for tables, lists, bold/italic, and $$ for formulas (e.g., $$E=mc^2$$). Rules can be highlighted with **bold** or > quotes.</p>
+        </header>
+
+        <div style="text-align:center; margin-bottom:40px;">
+            <button class="hero-btn" onclick="addNewCategory()">
+                <i class="fas fa-plus-circle"></i> Add New Section
+            </button>
+        </div>
+
+        <div id="sections"></div>
+    </div>
+
+    <!-- Edit/Add Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Material</h2>
+                <span class="modal-close" onclick="closeModal('editModal')">×</span>
+            </div>
+            <div class="modal-body">
+                <form id="materialForm">
+                    <input type="hidden" id="editCategory">
+                    <input type="hidden" id="editIndex">
+
+                    <div class="form-group">
+                        <label for="title">Title</label>
+                        <input type="text" id="title" required placeholder="e.g., Sales Techniques">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="shortDesc">Short Description</label>
+                        <textarea id="shortDesc" required placeholder="2-4 sentences about the material..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="content">Detailed Content (use Markdown for tables, graphs as text, formulas)</label>
+                        <textarea id="content" rows="12" required placeholder="Full text, examples, instructions... Use | for tables, $$ for formulas."></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn-small" style="background:#95a5a6; color:white;" onclick="closeModal('editModal')">Cancel</button>
+                        <button type="submit" class="btn-small" style="background:var(--primary); color:white;">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="viewTitle"></h2>
+                <span class="modal-close" onclick="closeModal('viewModal')">×</span>
+            </div>
+            <div class="modal-body" id="viewContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // YOUR FIREBASE CONFIG - REPLACE APIKEY, APPID, ETC. WITH YOUR REAL VALUES FROM FIREBASE CONSOLE
+        const firebaseConfig = {
+            apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",  // REPLACE THIS
+            authDomain: "lessons-31ad3.firebaseapp.com",
+            databaseURL: "https://lessons-31ad3-default-rtdb.firebaseio.com/",
+            projectId: "lessons-31ad3",
+            storageBucket: "lessons-31ad3.appspot.com",
+            messagingSenderId: "XXXXXXXXXXXXXXXX",  // REPLACE THIS
+            appId: "1:XXXXXXXXXXXXXXXX:web:XXXXXXXXXXXXXXXX"  // REPLACE THIS
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const rootRef = db.ref('business_platform');
+
+        let categories = [];
+        let materials = {};
+
+        // Load data in real-time
+        rootRef.on('value', (snapshot) => {
+            const data = snapshot.val() || {};
+            categories = data.categories ? Object.values(data.categories) : [
+                "People Management",
+                "Company Management",
+                "Marketing",
+                "Business Plan Development",
+                "Turnkey Business Creation",
+                "Economics",
+                "Logistics",
+                "Digital & IT",
+                "Sales",
+                "Business Communication Etiquette",
+                "Economic Analysis",
+                "Economic Security",
+                "Statistics",
+                "Psychology",
+                "Finance",
+                "Analyses",
+                "Investments",
+                "Taxes",
+                "Laws",
+                "Law",
+                "English"
+            ];
+            materials = {};
+            categories.forEach(cat => {
+                const catKey = slug(cat);
+                materials[cat] = data.materials && data.materials[catKey] ? Object.values(data.materials[catKey]) : [];
+            });
+            renderAllSections();
+        });
+
+        function saveData() {
+            const data = { categories: categories };
+            data.materials = {};
+            categories.forEach(cat => {
+                const catKey = slug(cat);
+                data.materials[catKey] = materials[cat];
+            });
+            rootRef.set(data);
+        }
+
+        function addNewCategory() {
+            const name = prompt('Enter new section name:');
+            if (name && !categories.includes(name)) {
+                categories.push(name);
+                materials[name] = [];
+                saveData();
+            }
+        }
+
+        function slug(str) {
+            return str.toLowerCase().replace(/ /g, '_').replace(/&/g, 'and');
+        }
+
+        function renderAllSections() {
+            const sections = document.getElementById('sections');
+            sections.innerHTML = '';
+            categories.forEach(cat => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">${cat}</div>
+                    <div style="text-align:center; padding:10px 20px;">
+                        <button style="padding:10px 20px; font-size:1rem; border-radius:50px; background:var(--primary); color:white; border:none; cursor:pointer;" onclick="showAddModal('${cat}')">
+                            <i class="fas fa-plus-circle"></i> Add Material to ${cat}
+                        </button>
+                    </div>
+                    <div class="materials-list" id="materialsList_${slug(cat)}"></div>
+                `;
+                sections.appendChild(card);
+                renderMaterialsForCat(cat);
+            });
+        }
+
+        function renderMaterialsForCat(cat) {
+            const listId = `materialsList_${slug(cat)}`;
+            const list = document.getElementById(listId);
+            list.innerHTML = '';
+            materials[cat].forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'material-item';
+                div.innerHTML = `
+                    <div class="material-title" onclick="viewMaterial('${cat}', ${index})">
+                        ${item.title}
+                    </div>
+                    <div class="actions">
+                        <button class="btn-small btn-edit" onclick="editMaterial('${cat}', ${index})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn-small btn-delete" onclick="deleteMaterial('${cat}', ${index})">
+                            <i class="fas fa-trash-alt"></i> Delete
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function showAddModal(cat) {
+            document.getElementById('modalTitle').textContent = `Add New Material to ${cat}`;
+            document.getElementById('materialForm').reset();
+            document.getElementById('editCategory').value = cat;
+            document.getElementById('editIndex').value = '';
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        document.getElementById('materialForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const cat = document.getElementById('editCategory').value;
+            const index = document.getElementById('editIndex').value;
+            const material = {
+                title: document.getElementById('title').value.trim(),
+                shortDesc: document.getElementById('shortDesc').value.trim(),
+                content: document.getElementById('content').value.trim()
+            };
+
+            if (index === '') {
+                materials[cat].push(material);
+            } else {
+                materials[cat][parseInt(index)] = material;
+            }
+
+            saveData();
+            closeModal('editModal');
+        });
+
+        function editMaterial(cat, index) {
+            const m = materials[cat][index];
+            document.getElementById('modalTitle').textContent = `Edit Material in ${cat}`;
+            document.getElementById('editCategory').value = cat;
+            document.getElementById('editIndex').value = index;
+            document.getElementById('title').value = m.title;
+            document.getElementById('shortDesc').value = m.shortDesc;
+            document.getElementById('content').value = m.content;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function deleteMaterial(cat, index) {
+            if (confirm('Delete this material permanently?')) {
+                materials[cat].splice(index, 1);
+                saveData();
+            }
+        }
+
+        function viewMaterial(cat, index) {
+            const m = materials[cat][index];
+            document.getElementById('viewTitle').textContent = m.title;
+            document.getElementById('viewContent').innerHTML = `
+                <div class="content-preview">
+                    <strong>Short Description:</strong><br>
+                    ${marked.parse(m.shortDesc)}
+                </div>
+                <div style="margin-top:25px;">
+                    <strong>Full Material:</strong><br>
+                    <div style="margin-top:12px;">${marked.parse(m.content)}</div>
+                </div>
+            `;
+            MathJax.typesetPromise();
+            document.getElementById('viewModal').style.display = 'flex';
+        }
+
+        window.onclick = e => {
+            if (e.target.classList.contains('modal')) {
+                e.target.style.display = 'none';
+            }
+        };
+
+        // Initial render (Firebase will load data)
+        renderAllSections();
+    </script>
+</body>
+</html>
